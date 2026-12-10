@@ -48,26 +48,54 @@ The repo also contains a second tool, **`gear_combinations_for_max_skill_lvl.py`
 ---
 
 ## 🧠 How it works
-
-```mermaid
-flowchart LR
-    A[Select gear in inventory] --> B[Open refine screen]
-    B --> C[Capture stat regions]
-    C --> D[OCR + colour checks]
-    D --> E{Meets target stats?}
-    E -- Yes --> F[Lock stats / save result]
-    E -- No --> G[Reject and refine again]
-    G --> H{Budget left?}
-    H -- Yes --> C
-    H -- No --> I[Stop and move to next item]
-    F --> I
-```
-
 1. The bot walks through your inventory, selecting one gear item at a time.
 2. It opens the refine screen and screenshots the stat rows.
 3. Each row is OCR'd and colour-checked against your `DESIRED_STATS`.
 4. Wanted stats are locked, unwanted rolls are rejected, and the loop repeats until the target is met or the stone/coin budget runs out.
 5. Everything is logged so you can review what happened afterwards.
+### Overall Run
+```mermaid
+flowchart LR
+    A([Gear tab open in inventory]) --> B[Pick the next gear item]
+    B --> C{"Can this item be refined?"}
+    C -- No --> B
+    C -- Yes --> D{"Enough refine stones and coins?"}
+    D -- No --> Z
+    D -- Yes --> E[[Refine the item]]
+    E --> F[Return to inventory]
+    F --> G{"More items to process?"}
+    G -- Yes --> B
+    G -- No --> Z([Show summary of stones used])
+```
+
+### Refine for desired stats
+```mermaid
+flowchart LR
+    A([Start refining item]) --> B["Lock any wanted stats already on the gear"]
+    B --> C{"All Skills plus 2 other wanted stats locked?"}
+    C -- Yes --> DONE([Success, keep the gear])
+    C -- No --> D["Refine and check the new roll"]
+    D --> E{"Wanted stat in the new roll?"}
+    E -- Yes --> F["Save the roll and lock that stat"]
+    F --> C
+    E -- No --> G{"Out of budget, or All Skills taking too long?"}
+    G -- No --> D
+    G -- Yes --> P2([Move to Phase 2])
+```
+
+### Didn't get desired stats in budget - Locking orange to get refine refund
+```mermaid
+flowchart LR
+    A([Phase 2 starts]) --> B["Unlock everything, then lock any orange stats already there"]
+    B --> C{"3 orange stats locked, or out of budget?"}
+    C -- Yes --> DONE([Finish item])
+    C -- No --> D["Refine and check the new roll"]
+    D --> E{"New orange stat?"}
+    E -- Yes --> F["Save the roll and lock it"]
+    E -- No --> G["Reroll"]
+    F --> C
+    G --> C
+```
 
 ---
 
